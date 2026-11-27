@@ -1,18 +1,32 @@
+
 const express = require('express');
 const OpenAI = require('openai');
 const path = require('path');
 
 const app = express();
-app.use(express.json());
-app.use(express.static(path.join(__dirname)));
 
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
-});
+app.use(express.json());
+app.use(express.static(__dirname));
 
 app.post('/generate', async (req, res) => {
   try {
-    const { title, idea } = req.body;
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(503).json({
+        error: 'Chave da OpenAI ainda não configurada.'
+      });
+    }
+
+    const { title, idea } = req.body || {};
+
+    if (!title || !idea) {
+      return res.status(400).json({
+        error: 'Informe o título e a ideia.'
+      });
+    }
+
+    const client = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY
+    });
 
     const response = await client.responses.create({
       model: 'gpt-4.1-mini',
@@ -44,6 +58,6 @@ Crie exatamente 10 cenas completas.`
 
 const port = process.env.PORT || 3000;
 
-app.listen(port, () => {
+app.listen(port, '0.0.0.0', () => {
   console.log('Servidor funcionando na porta ' + port);
 });
